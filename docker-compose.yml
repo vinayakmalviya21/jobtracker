@@ -1,0 +1,62 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: jobtrackr-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-Vinayak@123}
+      MYSQL_DATABASE: ${DB_NAME:-jobtrackr_db}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    # Port 3306 is NOT mapped to host network to prevent unauthorized external access
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-Vinayak@123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - jobtrackr-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: jobtrackr-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-jobtrackr_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-Vinayak@123}
+      JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+    # Internal communication only; Nginx reverse proxy handles routing
+    networks:
+      - jobtrackr-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: jobtrackr-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      # Expose frontend to host on port 8081
+      - "8081:80"
+    networks:
+      - jobtrackr-network
+
+volumes:
+  mysql_data:
+    name: jobtrackr_mysql_data
+
+networks:
+  jobtrackr-network:
+    name: jobtrackr-net
+    driver: bridge

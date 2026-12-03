@@ -1,0 +1,25 @@
+# Maven / Java
+backend/target/
+backend/.mvn/
+backend/*.log
+backend/mvnw
+backend/mvnw.cmd
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+frontend/*.log
+
+# Environment variables & secrets
+.env
+*.env.local
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+mysql_data/
